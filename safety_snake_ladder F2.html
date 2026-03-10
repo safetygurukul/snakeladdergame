@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Safety Gurukul – Snake & Ladder</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Noto+Sans+Devanagari:wght@500;700&family=Nunito:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  font-family:"Nunito",sans-serif;
+  background:linear-gradient(155deg,#1b5e20 0%,#004d40 55%,#1a237e 100%);
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;
+  padding:5px 3px 12px;
+}
+h1{font-family:"Fredoka One",cursive;color:#fff176;
+  font-size:clamp(.95rem,3.5vw,1.65rem);text-align:center;
+  text-shadow:2px 2px 0 #bf360c;margin-bottom:4px;line-height:1.2}
+h1 small{display:block;font-family:"Noto Sans Devanagari",sans-serif;
+  font-size:clamp(.72rem,2.3vw,.95rem);color:#ffe082;font-weight:700}
+#board-wrap{position:relative;width:min(97vw,600px);aspect-ratio:1/1}
+#boardCanvas{width:100%;height:100%;display:block;border-radius:10px;
+  box-shadow:0 6px 28px rgba(0,0,0,.7),0 0 0 4px #ffeb3b,0 0 0 7px #e65100}
+#animCanvas{position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;border-radius:10px}
+#controls{width:min(97vw,600px);background:rgba(0,0,0,.62);
+  border-radius:11px;padding:7px 9px 6px;margin-top:5px;
+  border:1px solid rgba(255,255,255,.18)}
+#player-row{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:5px;align-items:center}
+.pchip{display:flex;align-items:center;gap:4px;padding:2px 9px 2px 4px;
+  border-radius:20px;border:2px solid transparent;
+  background:rgba(255,255,255,.10);font-size:.73rem;font-weight:700;color:#ccc;transition:all .25s}
+.pchip.active{border-color:#ffeb3b;background:rgba(255,235,59,.18);color:#fff176}
+.pdot{width:15px;height:15px;border-radius:50%;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:.52rem;font-weight:800;color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.5)}
+#action-row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-bottom:5px}
+#dice-el{font-size:2.2rem;min-width:34px;text-align:center;line-height:1;
+  filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+#dice-el.spin{animation:dspin .45s ease}
+@keyframes dspin{0%,100%{transform:rotate(0) scale(1)}40%{transform:rotate(-22deg) scale(1.2)}70%{transform:rotate(15deg) scale(.9)}}
+.btn{font-family:"Fredoka One",cursive;font-size:.78rem;padding:4px 12px;
+  border:none;border-radius:20px;cursor:pointer;transition:all .18s}
+.btn:active{transform:scale(.93)}
+.btn-roll{background:linear-gradient(135deg,#ff9800,#e65100);color:#fff;box-shadow:0 3px 8px rgba(230,81,0,.5)}
+.btn-auto{background:linear-gradient(135deg,#7b1fa2,#4a148c);color:#fff}
+.btn-auto.on{background:linear-gradient(135deg,#ce93d8,#7b1fa2)}
+.btn-setup{background:linear-gradient(135deg,#2e7d32,#1b5e20);color:#fff}
+.btn-start{background:linear-gradient(135deg,#0288d1,#01579b);color:#fff}
+.ctrl{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.3);
+  border-radius:6px;padding:2px 5px;font-size:.7rem}
+#speed-wrap{display:flex;align-items:center;gap:4px}
+#speed-wrap label{color:#bbb;font-size:.68rem}
+#setup-panel{background:rgba(0,0,0,.70);border:1px solid rgba(255,255,255,.2);
+  border-radius:9px;padding:8px 10px;margin-bottom:6px;display:none}
+#setup-panel label{color:#ddd;font-size:.74rem;font-weight:700}
+#setup-panel input[type=text]{background:rgba(255,255,255,.14);color:#fff;
+  border:1px solid rgba(255,255,255,.3);border-radius:6px;
+  padding:2px 7px;font-size:.74rem;width:115px;font-family:"Nunito",sans-serif}
+.name-row{display:flex;align-items:center;gap:5px;margin-top:4px}
+#msg-box{background:rgba(0,0,0,.55);border-left:4px solid #ffeb3b;
+  border-radius:8px;padding:6px 9px;min-height:46px;margin-bottom:5px}
+#msg-title{font-family:"Fredoka One",cursive;font-size:.85rem;margin-bottom:2px}
+#msg-body{font-size:.77rem;color:#eee;line-height:1.4}
+#scores{display:flex;gap:4px;flex-wrap:wrap}
+.scard{flex:1;min-width:58px;text-align:center;background:rgba(255,255,255,.09);
+  border:1px solid rgba(255,255,255,.14);border-radius:7px;padding:2px 4px}
+.scard-name{font-size:.62rem;font-weight:700}
+.scard-pos{font-family:"Fredoka One";font-size:.95rem;color:#fff}
+#footer{margin-top:6px;display:flex;flex-direction:column;align-items:center;gap:3px}
+#footer a{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none}
+#footer img{height:50px;border-radius:50%;box-shadow:0 2px 12px rgba(0,0,0,.6);
+  transition:transform .25s,box-shadow .25s}
+#footer a:hover img{transform:scale(1.1);box-shadow:0 4px 18px rgba(255,235,59,.5)}
+.powered{font-family:"Fredoka One";font-size:.8rem;color:#fff176;
+  text-shadow:1px 1px 0 #bf360c;letter-spacing:1px}
+#footer a:hover .powered{color:#ffca28}
+
+/* ══ POPUP ══ */
+#sp-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);
+  align-items:center;justify-content:center;z-index:80;padding:10px}
+#sp-overlay.show{display:flex}
+#sp-box{width:100%;max-width:360px;border-radius:18px;padding:14px 16px 12px;
+  text-align:left;animation:popIn .32s cubic-bezier(.17,.67,.37,1.5)}
+#sp-box.snake{background:#b71c1c;border:3px solid #ff8a80}
+#sp-box.ladder{background:#1b5e20;border:3px solid #69f0ae}
+@keyframes popIn{from{transform:scale(.2);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* header row */
+.sp-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sp-big-icon{font-size:2.4rem;line-height:1;flex-shrink:0}
+.sp-header-text{}
+.sp-type-label{
+  font-family:"Nunito",sans-serif;
+  font-size:.62rem;font-weight:800;letter-spacing:1px;
+  background:rgba(0,0,0,.35);color:#fff;
+  padding:2px 8px;border-radius:20px;display:inline-block;margin-bottom:4px}
+.sp-act-en{font-family:"Fredoka One",cursive;color:#fff176;font-size:1rem;line-height:1.2}
+.sp-act-hi{font-family:"Noto Sans Devanagari",sans-serif;color:#ffffff;
+  font-size:.88rem;font-weight:700;line-height:1.3;margin-top:2px}
+
+/* message card */
+.sp-msg{background:rgba(0,0,0,.40);border-radius:10px;padding:9px 11px;margin-bottom:8px}
+.sp-msg-en{font-family:"Nunito",sans-serif;color:#ffe082;
+  font-size:.80rem;font-weight:700;line-height:1.45;margin-bottom:5px}
+.sp-msg-hi{font-family:"Noto Sans Devanagari",sans-serif;color:#f5f5f5;
+  font-size:.82rem;font-weight:600;line-height:1.55}
+
+/* tip */
+.sp-tip{background:rgba(255,255,255,.15);border-radius:9px;
+  padding:7px 10px;margin-bottom:10px;display:flex;gap:7px;align-items:flex-start}
+.sp-tip-icon{font-size:1rem;flex-shrink:0;margin-top:1px}
+.sp-tip-en{font-family:"Nunito",sans-serif;color:#fff176;
+  font-size:.74rem;font-weight:700;line-height:1.35;margin-bottom:3px}
+.sp-tip-hi{font-family:"Noto Sans Devanagari",sans-serif;color:#e0e0e0;
+  font-size:.76rem;font-weight:600;line-height:1.45}
+
+.sp-footer{display:flex;justify-content:center;flex-direction:column;align-items:center}
+#sp-btn{font-family:"Fredoka One",cursive;border:none;border-radius:20px;
+  padding:6px 24px;font-size:.88rem;cursor:pointer;background:#fff176;color:#1a237e;margin-bottom:6px}
+#sp-progress{height:4px;background:rgba(255,255,255,.2);border-radius:2px;width:200px;max-width:100%}
+#sp-prog-bar{height:100%;background:#fff176;border-radius:2px;width:100%}
+
+/* win */
+#win-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.88);
+  align-items:center;justify-content:center;z-index:90;padding:14px}
+#win-overlay.show{display:flex}
+#win-box{max-width:300px;width:100%;text-align:center;
+  background:linear-gradient(135deg,#1b5e20,#004d40);
+  border:4px solid #ffeb3b;border-radius:20px;padding:24px 28px;
+  animation:popIn .4s cubic-bezier(.17,.67,.37,1.5)}
+#win-box h2{font-family:"Fredoka One";font-size:1.75rem;color:#ffeb3b}
+#win-box .whi{font-family:"Noto Sans Devanagari",sans-serif;color:#ffe082;
+  font-size:.82rem;font-weight:700;margin:4px 0 2px}
+#win-box .wen{color:#fff;font-size:.78rem;font-weight:700;margin-bottom:14px}
+</style>
+</head>
+<body>
+
+<h1>🦺 Safety Gurukul – Snake &amp; Ladder 🏆
+  <small>सुरक्षा जागरूकता खेल – साँप और सीढ़ी</small>
+</h1>
+
+<div id="board-wrap">
+  <canvas id="boardCanvas"></canvas>
+  <canvas id="animCanvas"></canvas>
+</div>
+
+<div id="controls">
+  <div id="setup-panel">
+    <label>Players / खिलाड़ी:
+      <select id="numSel" class="ctrl" style="margin-left:4px">
+        <option value="1">1 (vs CPU)</option>
+        <option value="2" selected>2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+      </select>
+    </label>
+    <div id="name-inputs"></div>
+    <button class="btn btn-start" onclick="startGame()" style="margin-top:7px">▶ Start / शुरू करें</button>
+  </div>
+
+  <div id="player-row"></div>
+
+  <div id="action-row">
+    <div id="dice-el">⚀</div>
+    <button class="btn btn-roll" id="rollBtn" onclick="rollDice()">🎲 Roll / पासा</button>
+    <button class="btn btn-auto" id="autoBtn" onclick="toggleAuto()">🤖 Auto</button>
+    <div id="speed-wrap">
+      <label>Speed:</label>
+      <select id="speedSel" class="ctrl">
+        <option value="2600">Slow</option>
+        <option value="1400" selected>Normal</option>
+        <option value="700">Fast</option>
+      </select>
+    </div>
+    <button class="btn btn-setup" onclick="toggleSetup()">⚙ Setup</button>
+  </div>
+
+  <div id="msg-box">
+    <div id="msg-title" style="color:#ffeb3b">🙏 Welcome – Safety Gurukul</div>
+    <div id="msg-body">Default: 2 Players ready! Press ⚙ Setup to change players / names, then Start.</div>
+  </div>
+  <div id="scores"></div>
+</div>
+
+<div id="footer">
+  <a href="https://www.youtube.com/@safetygurukul" target="_blank" rel="noopener">
+    <img src="data:image/png;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCADIAMgDASIAAhEBAxEB/8QAHAAAAQQDAQAAAAAAAAAAAAAAAAQFBgcBAwgC/8QARhAAAQMDAQYDBAYGCAUFAAAAAQIDBAAFESEGBxIxQVETYXEUIoGhIzJCkbHBCBVSYnLRFiQzQ4KisuEXNFPC8SZjk9Lw/8QAHAEAAAcBAQAAAAAAAAAAAAAAAAIDBAUGBwEI/8QAOhEAAQMCBAMECAUEAgMAAAAAAQACAwQRBRIhMQZBYRMiUXEHFDKBobHB4SNSkdHwFjNC8RUkNGJy/9oADAMBAAIRAxEAPwDjKiiiggiiiiggiiisgEnAGSaCCxQNdBT5s/sxc7w8G40da+WcckjzPIVZ+zu7KBFSly5u+Mvn4beUp+KuZ+VEdIGqKr8ZpKHSR2vgN1T8G3TZrqWo0ZxxSuQSnOalNr3b7RzcFbCYyD9p04+XOrXcuuzdhxEhoaMgnhDERHE4o9jjr6mtl12gXbH4bsuE43b5CQFvqPvMrPIKHQY/PtSRldyCrs/EdbIQKeK19r7nyUFhbo1aGZdUp7htsq/HFPDG6mwpGHZUpZ6kECpDYblIul/uS2nQq2x+FprABC14yog9e3xFedup0qNBjR4LngvTJCWPF/YB5kedJl772uol+KYrJUCAyWJHLlz+CZf+FuzePrTP/kH8q0v7qbEpP0UqUg9MkH+VKbxAtlmfZUztE/CnpUlalPuKcS4nOuQNNdactpZr39JNn4kV9aUvOLccCVHCkgAgacxjNAOdyKN65iGZvZzkgg6kW2F1DJu6NwaxLqhfYOI4fwzUcum7naOESUxvaEftNEK+XOrbv1zlsbT2S2xnAlEhS1PjAPEkDQa8uR5Vm7bQuxL2m2RLW7OWlnxXvCWApIJwNDz9M9RRhI9OKXHMUGS9nXF9dNL26LnyZb5kR1TciO4hSeYKSMUlrpCM9ZNpmHW3oiXFtHhdafbw42ex6jkdQai20e7CHIBctbxaVrlp3Ud8BXMfEUo2YXsVNU3FEJf2dS0sd8FTFFPN+2cudnkeFKjOIPTI5+YPI0zkEHB0NKg3VmjkZK3Mw3CxRRRXUdFFFFBBFFFFBBFFFFBBFFFKbfDemyEtNJUokgAAZJJ5ADvQXCQBcrXGjuSHOBsZ7noKs/Yfd0pxKJl3CmmjqG+S1jz/AGR8/SpFsDsRHtLDc24NpXL+shs6hr+au/al+2l0mRJkGChwQostXC5Nxng8uwOOp7+Rpu6Uk2aqXiGPPqZvVaI28XeXglt3n2/Za0tlmJhBWG22mgEgqIOMk6DlzNaYb8vxyjaCbFZMxPhswWzkpz3UNScaZGlJ4ce1XmyyrHDS+7EQCBLXlSVOHXIJ1ODqcaUxbLyXIBehItD02/tOFtbqySlKRoCVHkMdBzx50lYW6qDipGOieD/cB1Jte3I67deacNqrXF2eVbb5bIoZREeCXwjOVIVock6ntk96l7rcadCUh1KXo7yORGQoEZFInkJVYVtbQuxeFaSHyk8KBk6AEnORpr3FRu5bwdnbOwiJD45QaSEoCThIA05nU+uK4MzgLJt2dTXNY2MFz2E94bEeac9gYL1tt0uC8wtsNy1+GpQ+unoR3GnOnHaW0IvFt9mLqmXULDjTidSlQ5HzGtVfcd69yWsiFFZZT0ynJ+8/ypnc292smE+HJcV5Nox/pApTsnk5lMDh7Epqj1kkNO+91aFws+0d1h+wXCVbUsrwlx5ttRcUAQdM4AOlb79Z56Z9sulqS2+9AQWyy6rhDiSMaHkDgmqjG0+2eOLxZ5HfDn862Nbd7XQzlyS6B/7iM/6q7kdyIT12A4gCC1zbC+lrA33/AFVqWyBdZ+06L3dYbcJEdktMsh0OEk5ySRpyJ+VMbcW7LYvG1UeS/Elh1XhtqQMKaRjIII7DT0qO2/evd2iBMix3051wOEkeo/lUstW8fZ26IMaclcTxE8Kgv3knIIIyNflXMr26pnJR4jSHMYgRYDTWzRqRY+KGHRZtnZW0ZmKmXC6JSEHgCffIIAABPLXPpTxBWNl9jg/cHVuutoK1haslTijnhBPmcfea1z7RGn2OCmwSGCmC8HY4KuNtRBJIJyTrmkkqJetobhERd7eiBboi/FdSXQrxlDkBjp69CaJe+6YPMVSO+QBmJcDo6w9kAeXgn7hiXiyMG6RG0pkNpJacIPCojTB017Y1qttud3bscLm2rjeZAyUc1o/+w+Ypxvm0SJl9bnuxZT1ngL+i8JOEuOA6Ek6AZ5Dt6mplZLndp8pQl2RcGNwEpWt0FRORjQDqM10ZmapWI1mE2mjPdOpaToOgvrdc4PtOMr4HE4P41rq794Wwke5tOT7Y0ES/rLbToHPMfvfjVLzYrsR4tOpIIJGoxTljw8aK8YZikOIR54zrzHgtFFFFHUmiiiiggiiisgEkADJPIUEFsisLkPBtAOvM4zirx3bbIN2iKifMaHta0+4kjPhg/wDd+FR7dHsqlaxd5jYLbZ+jB+2vv6D8am9xvNxVcXIlohMvtxSPannneBKCRkpB7gak9KbyvJOUKk8QYlLUPNHTHb2j9Fp2sul7g3i3x7cIxakhSQHRotY14SemRjHmaQzNoLTeGH7Ff467bKI4SHMKShfQhQ5d9cadaUbRzLdtFa5EW1Tku3CLh5kN5CuJP7JIGdM8vKllhttsZ2caemRUfSJD0lcpIKivGSVEjvn4UkLAdVBsEMFOx0rCJAbaaG+9/wCBbdjmrjEtHsVxbSkxleG24nGHEDkrT86YNst4dutBXHtqUypZ0KxqhJ/7qim8Tb56atdttKi1EHuqWNC5/t5U7bo9zV12tcau9/8AGgWdXvJzo7IH7oPIedFlkigZ2kxsFY8G4Vkr5+2nbq7XKPqoX7RtZtxdRGiMy57yjo20nIT+SRVq7F/o6zJDaZO1d1EXOvs0UcSv8SzoPhmr82Y2csmzMBMGyW5iGyB73An3lHuTzPxNSG0wXbjORGawniOqugHU1XKnHpZTkpxYfH7LX6HhimpIs0+w5DQBV5s1ue2EtnAiLs6zLdT/AHkol1Xqc6fhVhWvY+3R0JSxEhRk/ssx0j8Kn0OwW+IyEBsuHqpR5n0FenLZG18PjbPQpUfwNR00NW83kdfzJST8QhZ3adgaPGwuokNmk8GEOadBwCmm7bLtlsiRb40pHULaSr5Gp0vxYawJGFtE4DoGMeo/OlK0pUjBAUCPUGm3ZuF9bELseKStIzgOHUBUHf8AddsHeQv2zZmG04oY8SMksqB7+7j51Vu1/wCjgyUOP7LXpaF80xpwyDpy40jT4g11JtBb2/FUpsBKhrp19f51HykgkHpoRSlNitTCbMedOR1+al20VBiDM2QA9NFxDdbdtxu6uYbnx5cE59xeeJl30UPdV6VONlN4duvbBt17SmM66ktlWcIWDpr+zXTl1t0G6wXIFziMS4rqeFbTyApKq553u7iHIiXLzsMhx1sEqdtxVlaOuWidT/CdexPKrLR41FUkMmGV3jy+ypfEHA8crTIwXtzGjh+69bZWgnZBu3WeJxIDrZShvU4zknz7k/GlO017fhrZtNrZ8e6SEjgGMpbHLiPz+7Xzrfd9t3KtEhNru/GuKFcGV54mjy+7yqw7ozKRcmtpbG03cA4wGnGgoDjRnIKT37jyqXLS02KyapoZaSVsNVqBctJ2cTbQ/olltQ1s7ZeO7XIuKKuN15xR1WeiRzx/uaje8nZFi7RFXa3IBe4OJxKB/aDH1h59fMfNQqM9Ke/Xu2Cm4sVg5jwirKQemQOZ8uZ9NKetm7xLvDrzwt6o9uCQGHFnCnDnUgdsf+T05q05gmzXTUcnrcbrke1yb5Dx9y50ksrYeLa+Y5HuK1VaG9rZVMZ39ZQ2wGHlEkD+7c7eh+RqsCCDgjBFO2uDhcLR6GtjrYGzR7FYooooyeIp+2Kszt4vDDDYPvrxxY+qPtK+ApiSCpQSBkk4FXbucsqYtsXc1pPG79G0Tp7oOp+Jz91EkdlF1FYzXihpHS89h5qcQYrMKGzFjpCGmkhKQOw/Oo3e9mG1vS5gmTjFePjPwmT/AGqh8euKlR9aznuKYhxBusmp66aCQyNO+/VRCzQ0zr7EuDFpXa4kFpSUhaAhbiiMa46AZ1PU1Ct6m2apryrVbnf6q2cLUD/aEfkDyqW71tpE2m1GDHc/rEhJ4sHVKOX3nl99RbcNsE7tttV7bPbP6ogrC5CsaOK5pbHr18qO+RkUZmk2C0HhrCn4lM2pe3o0fU3Ut/R83SC5lrazaiPmIDxw4rg/tT+2ry7DrXSiEpQgJQkJSkYSkdKGkNtNpbbSlCEp4UpSNEivVUWurZKyQvftyHgt8w3DY6GPK3fmfFFPuxryGrr4RIBW2ceZ5/gDTCeYrPiuRZjbzSiFABaT51Hun7Etd1QxS7oMo5qy1urHJah8a0LkOA541ffSK13Jq4xgtKgHAPpEZ1B7+lbXetSkk2docw3uqZ2djYjVbnJYW0pp0cSVDBPUUhhTw0hbLpUeA4ScdO1eHCdaRuj6Uk6BSSM+Y5VFzVEh1B2SzIxaxWZj3irUpXXp5Uxzm+ToGoPCr16H7qVreOSK1kFzxEEZ405HqP8A8KiKepPba81K0UhgeHck3UUEHODoRRU0rVuFTO/ndJH2kjv7Q7OR0t3tsFbzKBgSwOflx9j1+dUzuv2udtE39UXNSxHUspwvQtKzgnv6iuy9Olc6fpRbvvZ3f6dWZjhClBNybbTolR5Pad9AfPB71aMGxIuIppT5H6KicV8OQ1cDpGt0O4+o+qTbVQ2W9o4N3uWZVrUA3wlRKGVnkojkQev/AIqYIACQlOAnGgHIDyqAbptokXi1mzzuFx1lOUheoUgY0weeDj4VYHUVPPuNCvPOMNlgc2mkGrNOhHJJ7nCYuNvehSE8TTqSlXcdiPMHX4VzrtfaXrVdnmHgeJCylRxz7K+I1++ukutV3vlsqX4SLo2MEDwnu3dB+B0+NHhdY2UnwpiRgqPV3Huv+apeiskEEgjBFFPFpqW2KK7MubLDIytSwEjuScCulrXEbgW6PCbA4GWwgY64Gp+POqT3O28y9qGXVJyhkF0/AafMir0prO7UBZ3xnVF0zIBsBf8AVFeJLzcdhx91QS22kqUo9ABkmtnJOO9RDercvYNmVMhYSqUeAn90an79B8aQaLmyqtBTGqqGRDmVUe1E2XtJtUoNJU49IeCGkeZOEp+Ax867I3ZbKx9jtjoVkaALqE8cheNVuK+sfyHpXN/6L+zir3vEF2eQFRrUgvqJ6uK0T+Z+FdbHyqB4hqu82nbsNSvTfCeGsii7UDbQLTLfajR3ZDyuFppJWs4zgAZJpv2XvCb3BdmtoSloPrbaIzlSRjBPmacZbKJEV2O4AUuIKFA9QRiohuldT+pJcHACokpaSe4J0/A0nR0EE2D1FTYl7C3Xob/VWCepkZWxRX7rgf1CmZ0OScAUsnQ1LitJJSlzhyjz8qR40IIyDS1MxDscMSkcaQMJUNCO3x8xVRrWvcwZRshiLZXBpaNOaboz70V8KSVNuJPTQ1IIe0PEkCU1k/tJ/lTO/GW4CGZCXABoHBqPjz++k6Ys0HAY4vNKgaaQ1D49Gn3KIfC1++6lRusFYyHFA9ik033G5JcQAyCACCSeZGabUQrmRkQXiO4wfzrYLbdnElKYCgTplagBSsj53jW1kk2JjTe4St1ClPaaJIzmhpxtVwajoUC4QRwjoNOdKHrLNkttJMgRwBhzh1J9KX2yzwrYC6PecI1cWcn/AGpqymIfncbIhkaGWvcr3NtjEtBVwhDoGih19ai8llcd9bLgwpBwakNwvjDQLcX6VwaZHIH1qOPOrecU46oqUo5JNSsMjnHbRSmEGouc18vVeTSe5Qo1yt8i3zWUPRpLamnW1cloIwRSjNFOASDcKec0OFiuJr5bJu7fec/bioqTFfCmln+9ZVqkn1ScHsc9qvCHIblxGZLJy26gLT6EZpt/S92cD9ote1LDf0kVz2SQocyheVIJ8goEeq6j+5u6+37MmKteXIq8Y/dVqPnmr/TVHrVM2U78/NeevSFgwgeZGj2T8Dt+im41NJL3CRcrPJgqwPFbKQT0PQ/A4NK6KODY3WXRSGN4e3cG65eu7KmLg62pPCoH3k9j1FFSXezbxB2tk8Iwl5Xip/xDJ+eaKkGm4utupJxPAyUcwCpZuKigImyuyEIB9SSfwq2LDZLjcxcVW5ZlvRsPGJj6RTR0JbP2iCDlJ1wRgnlVc7nm3Wdk5LsdCFuqfwkLOBokczjlV6bp7/bLXe4ltVZg3IuCiy7cnJIWvi4SQkJ4AEoJAAAPMjOTrVcx+qqKendLTtzOH03v9lTmU1NXY1IyqcA06a736e9Q+8Wm4Wu4RGrgfAdcjmQuKAMtBRwjiP7RwskDQaZyTpTm/OcpVwjwgfdQ1nGeqjr8gKvnb6/W3aOUu62y2S489SQkOLkBTT6B9XKcZScciD11Brmve68p7ad4rTwqSoJIznGEJ0+/NOMFlmnga+dpD+YKVoaGmjxk+rkFjRpblbTXrur6/ROtCYW7x+5kfS3CUpX+FA4R881cNQzchEELdTs+zw4KoocV6qJVn51MwfdzVUxCTtKp7up+C9B4TF2VHG3p89V4fWUMuLGMpSSM+QqDbnSpcO6SVYK3JOTjvgn86km2cl6LsxOdjoWt4t8CAkEnJONAPWo1uXgzmYlxS9GfR7yVcKmyMAA5Ooq54PRn+lq2e47zmADnofuojEauNuMU8bjawJ6aqe61mgJUoKIBITz05etFUEtI0IsrKyVj/ZIKM6YrKVqT9VSh8axRpRCAd0Ytadwlce4S2fqukjtS1q/SAMLQg+eKZ9aKIYmHkmslBTybtTs9fpakkICEHvw5/Om6VJkSDl51ax2zgfdWkZHOtrLKnM4wEjmo8hS1NQmeQMjaXFM6htBh0RnnIa0cytflyFYOBWmZc7XFSoF1briTgpSMZ9DTIL+/4xUWWy2TonJBA9alpsEqIQL2v4A7KnP9KfD8cnZ5za9r20UhJHWs+VJbfPjzEZbVhQ+sk8xSnmKinxujJa4Wsr5Q4hTYhAJ6Z4cw8wotvctSb3u02ht6k8RMJbrY7rbHiJ/zIFcubjJvg7RPwydJDJwPNOv4ZrstbbbqVNuoC21gpWk9QedcO7uCqFt7FaJ95MgtH5pNWrh6QugkZ4fX/SovpApBJTk+LT8NVfUmUzHU0HcgOEgKwcAgEnJ6DAJydNK9SZDMaOqQ8vhQkE6DJOmdAOZ9KctnbfdLreGW7MylciO4h5Tq9GmMHILh6A4IxqSCQBzqyttdhLfDsF1n7N2YvzpaUpDSF8SWmiR4hZQTgEpyMDU5wOxbYjj8FDUsp3al3w8/BY3hPCz8QpDU3LQL3HiP/X5Lk7fjG43IM4JKfEYIweehzr54VRTrvwSldjjLAIU0642sEEKScDIIOoOmoOtFWuBwcwEK3cOuJoGhwsRcfoUv3Nn/ANJHv7Qv8BUxlJecYUI7ymHwAW3E80KByCPQgGoRuUcCtmX286pf4vgUj+VTs66imsoBJBGizvGnOixORzdwbry0gNtIbSMJSAAOwAwKoPeokjaiUT1eV+VX9zqjd8bQa2jeGNVOcfwKEfnmlIPaUrwe/wD7r77kfVdZbrylW7vZ9SeX6vZ/0in28IuKNmrjOtUZUuawlHhMpQVFRKgCcDU4GTioTuAnpuG6SxrCuJTLSmFa8ilRH4AVYcKS9DkJfYWUqT9xHYjqKpkUkVLiGeduZrXbHnqvSEjJ6jDGimdlcQLKqdnN4d9tN5Su+W4ymmHghaC3wKQsHkTjmOx7V0xHcS9HbeSkgOICwCNQCM61W9/ktSIbzibfFSlBL5QlsYW4BniOmp8/OmjYrfHIvV3FrkWlhhS2z4SkuEgkDOCCOWAa0aZ9NjdPJVYbTdm2IXfY6H3e4rNsVw3EGyRNqXZnu0H+1cKkpUCFJSQeYIyKRS7Rb5LZQqOlsk54kAJOfhz+NIrDeJFykqb8BtKWxlxQJOCeQ+NOdwmx4LJdfVgdANSfQVVs0cjMzhp1CjnQVtHUCFpOccmm/wAlDL3bHLa6kElbSz7q8YGex86buuam79zs8q2Puyn20x0NlTviHHCMc/8AxVUWbbKyXi7SIMR1TRQ4Qx4px4qQdCD38qj5sAqJ4X1VIwuY32ra2Wh4BxC+Q+q1vdkGxOl/upDRRRVcVzXppBW4lA+0cZrF9ddaYEKLH8ZTqSOEE6AYyTjpSi3pxIwoYIB51Hdq57rN5UmK4W1BCQtSdCSNQPTWr5w/EymoXVDh3nG3ULz56WsYkdUspWn8MC+nMn7Jtm2+5qWt96MsgZJUkaAAfhikCG3VpJQhagDgkJJxSuTdZ8lWXpC1DABSDhJA7gaGt9tbjyJrQbkKjpcIDiATnOeQxzB+VLlkcslmE6rEsrHus1JIolR5rfhNOB7OQkggkdsVLozoeYQ8nTiGcdvKnWTCbefjvjAcYVkHHMYwQaQFspfdbSjhw4cADQg65FMeIsI9XiEo1N7La/RLWTUlbLSOd+GW36Aiyx1rh3ZxQVvSQpH1TclEenGa7auUtq32+TPe/sozK3l/wpBJ/CuId2aFy9uYKzqrxi4o+gUT+FNOHWkMld5fVaRxzIG0w/8Alx+CvswoZ4iqMySpXErKAcnufPzpbKvMq6tQYb6nUJtUUQ0pCiEqIUohQ75b8ME9wa09M0deXrUlLSxSvD3C5BXnODFKiCN8bXGzuvgVX2+tllvZ1t1KAHHHxxr6qwkgZPWite/V3hscJrqt1R+4f70VJwCzdFo/DBc7D2ucbkk/NI9xcr/nIp+02lYH8JI/OrROhqit0Fw9k2nYbUr3HSWlD+IafMCr1zk0jMLOVN4tgMdfn/MAfosjQ1Uu/GBiUzNCPrtgZ/hJz/qTVs86i+8y3Cds2t3hClRyVkfukYJ+Gc/CiRus5M+HqoU1exxOh0PvTv8AohXoSNmLrYlrTxw5AfQnrwLGD80/Or1rjTcBtIdlt50RMlfhxZpMKRxHAHEfdJ9FBPzrsuqnjtP2VUXcna/uvUHDlUJqQMvq35cljQ5yOehFUmt9Gze3s59hriMYullB5ZKTjPkM/Kra2gvlvscQvzn0pOPcbBytZ7AVUslSr/tnClS4yozVwdCeEAglGcZBPPTGvetH9GdLNCyqlqWHsHMI10zW10HPS6h+LJWPdCyJw7QO/S/3snrdtM25Xe3Lvbpammn1ZkOvjLawDyCeuOmMY71bU2bImueJJWFrxjQYA9B0pJHZajR0MMoS202kJSkDAAHIV7GMaVSuKOJnY1PdkbY4xoABbQeKl8IwCGg/Ecc0h3cVrlx2pUZcaQ0lxlwcK0KGQRVY7XbvnoSV3GwuLWhHvFkk8acdUnrjtz9atL8KM034e4pr8ClzU7u4d2nUOHVO8TwamxFlpB3uRG4UD3Y7WPXLitF0czLbGWlq0KwOYPmPmPSp6NCKr/eZaItuZb2mtwTFmsvoJKNAsk8yO/fuM1M7JNNxtESaUFBeaSspPQka1K8U09JUsjxigbkjkNnN/K4b+47plhL5489BUHM5o0PiCnp8+HKbc6EDNNG0VgdnzEyoq2wVJAWFHHLkRT0hCX2GirXHMfKvHjGM6WlAlHNJ6gVJxuZCC+cfgyWII5GyxfGMKbjjG0ketRCCC38wDja3UfJQm82aTbCkrPiNEfXSk4B7GtuyJjJuwXJIHAgqQTyBAzk/DNTWSmNNiuR3VAoWMEZwRTNabKxbZbzrr6Hm1IKEpxrg880q6GnimbNE8Fm++yzs8NYgyqDGQuJvtYqQBSVICwfdIyD5Ukjq8R914jQDSgLMlYaSnhbHPHUV7dQmPGc4dOI4Fdq6o1pE7P7UdyT4my0nDMPGEtNHN/5E2UAD/FpcL36n5Kst/wDe02PdTenUucD0tv2JoftFw8Kv8nGfhXOe4yD4t8fmKToy0cHzVp+GamP6W+04nX237JRFFSYI9okgHm8sYQnHknX/AB1ndFahb9mfHUnDkpfFnHNI0HzyfjUNhUJhpMx3cb/t+6n/AEhYkGxPYDsA0fVTKiiinawpVNv3lEzYcQHRtorPqo4/Kio5vWuAn7VSVJOUoX4adeidPxzRT6MWaFs+DQdhQxsI1t81HrHKciXJp1pXCsKBSfMHI+YFdGxbvDctEW4OvJQiQgKT1JURqABqSDkYHauZQSCCDgjlV07nbyiVBXbXMcbeXme+DooD46/Gk5mXF1EcV0Imp2z2vk38lL/ablM0iRxDaJ/tZAyojuEA6fEil62kuxiw+fFStHAvIA4gRg5A70hXPkSFlu2xS4ORfeylsHyHNXwGKUwo7zRU5IlrfcXoRjhQnHRKRy588k02WfSgtAOjbbAb+9UDt7aH7RfHUkqyleePuOaVZ8x8wa6f3RbaT9s93rBgvRf11ESI8svqOih9VeANeIfPNV1vK2fRdrSqS22VPMpPEE81J5/InI7jI0zVYbuNrbhu92ybuLQLrAPhS2Er0eaJ1weWRzB7+VFqYfWIw4AFzdRfbyK2ThHHhLGHE9HW3811JbthZpvYud5ubc9QSVBKkEgLPLQnBA7aU7I2TS5eIt0uFykSnoysspCEoQkZyAAByp2sF3gX6zRrta5CX4klAW2sfgexByCKX9qhazi7FpnWe/LYZdABYbEDTT3LUKfBqJrQ5guDruTdZoooqrKZRRRRQXVolw4sxpLcuO0+hJCkpWkEAjkcGtqQlKQlKQlIGABoAK9cqKUMzy3ISSBsL6JMMaHZrapRDkeErhV9U8/LzpctDbyBxAKB5GmjUa4pVBeKHAgn3VdOxq2cP40GWoqkBzHbX5LNONOFC/NitC4tlbqbaXA+vzXmWx4KgRqk8jREY8ZWTokc/OlNy/sM9iKzbv8Al89yadNwaD/mewt3LZrKOPFNb/Swqgfxb5M3Pz87LalLbKCQAkDmaie8fayFsvsvNvs0jwoyD4TecF5w/VQPU+uNT0p8ucpCEuLddS0y0kqWpauFKQNSonoK4537bwHdvdpkW61rUbJBWRGHLxl/aePl0GeQ7Eml6ysOITGjpxliYe9yvbki4FgowuAYpWuLqh4u2+tr8z1UWszVw2v2zXMlOFyVMkKddXj7SjknyAGfuFX6kRrbbkoJDTDCAkE/ZAwBn+dRLdXs4m1W0T30EPPpwgEahHP7zp6aCpRJntRZIaltlppeAh5WCgk/ZJ6HtnQ9+lLSOubBZnxLiJxCr7JmrW/E80sbWhbaVtqCkqGQQefmDSK/zk2yzS5yiB4TZKc9VcgPvIrW5bVx3FP2p4RlnVTJBLKz/D9knuMeYNQXe9fXG4LNtUgNuAeK+lKuIBWoSM9eprjG5iAovDMOFXVsYw3bfXxHmqquzyn5zi1K4yCRxd9aKSHU5NFP1r4FhYIp82Ou71pu7L7RPEhfEkZ0PQpPkRTHWQSCCDgiuEXRZI2yMLHDQrqO2zGJ8BmbFUFNupCgc8u4PmDofSkcuenwpniodSw26GfEZJ4wSBkjGvMgaZPOq33TbVpju/qyY4EsvK90/wDTcOmfIH5GrCvdtDvEGW5DpkKyWg5wtBQGi1Y10wDgHUgetMnNyuWVVWGChrDFL7J1BW+2S1oS1GmKcDjqlljxQApSQRgHGnFg5xzxqdagG87Y1vDlyhI4Gzr7oGEKJ1B7JPMHoeehyJYYqgt1LzD1xfZCQ9L4wlaFYBAaSBoQDnGmfM6VujXSXLj+yJhLfU4soQ+40UtONgHK1DGR2xpqRjnoG3abhOKOWWin7eA6H2hyI/nvVdbnt5Ny3e3dUOYh2RZ3l/1mL9ptXLjRnke464rrfZy92vaG0M3WzTG5cR4e6tB1B6pI5gjqDXKW1mxplQlTorePCcWhzgyot8Jxy5lGgx1GeuBiO7GbX7U7u7uXba+UtLUC9GWeJiQBpnQ4PXCkn40wxHCmVn4kej/gVsfD3E7Wty3uzmOYXcAz1o5VXG7ffBsttgluK48LTdVYBiyVjhWeza9Ar00Pl1qyPWqdNTy07ssgIK0anqoqlmeJ1wiiiikE5RRRRQQRQDwEEHGDkGscxWelGa4tIINiEm9rXtLXC4K9uPOuIwtRIznFeFzREiuPOyEMMNJK3FuKCUoA5qJPIVEdv94my+xMdRu85KpeMtwmMLeX/hzhI65Vgc+fKuY95O8/abeDIVBQn2C0hWUQmVnCgORdX9s/cOuOtTtBS11VJ2peWj8xOtuirOIzYXRwGn7Np1vlAFr+J8PmpLv43vObVLd2Z2YcdFpK8SJAyFTCDyA6N/M9dNKY912xntK03Kc3mOg5AI0dUOn8I69697vtglPcE64pUhgjODopweXUJ7nmeVWRKlIjJ9hgBpDjaPeOgRHSB9ZXw5DmfIVZ42MgZ2cY+6x7iXiWSpkMEBu47nk0eA/nxXm7zHC8LTb3mm5rqCQpXJtIHPzPYfHkKLXcI89tyDICTIaHA80ohQVjQkHkoE/cdCAaZVR1rhPMPrcbjyneKNcFpHiIWce8oDGAeSTkYHPGRT2xaW0WyNGcWC9GA8N5CeAhQ6gA9euuuuaFhZUqaKCKMNJ1vuN7+P0tuFplLb2fhvy1yj7A2gqDK9VJV0CSTyPLBzjpiqE2rujt0urzzquJallSznOvYeQGBUt3mbVPy3PYESGnG2VngU0gpC1dVak6DprqdarqnMTMour1w9hjqaLtpfbd8kUUUUsrIiiiiggtkZ5TDyXEcx071de7PbFq4xm7ZOd/rCRwtOK+2B9k+f4/jSFKIMp2I8HGlEYIJAOOXI+tEewOFlGYphkWIQ9m/fkfBdHPwZDl/Q+0+9HjBKXHQk+68saAY5gAAZ76dqVXWSmPFKQguOvfRtNpJBWojlkagAak9BUN3f7dMXFluDc3gh/6rbytAs9ldj59fxmwht+3mcpSlucPAgHk2OuB3J5nyxTNwLTYrMq2nmpJgypFso0tzskFuQuy29tiU45JSVFS3koJ4CdSVaknUnXGgxmmraPZG3XyMp6CWmy572ObaycZIx9UnAyRzxrmne5R5ybgqe3chHjNxzxNrTxIKgSSVDtjqMGmqGid4rD7DnssuaovLaQnLTbQHVGmSTjUYOSddKA8bpelkla71iKSztz4eRCqraTYqdbHFFKFIGfdS6QAf4V/VOmOeDk8qddlt528DYl1EMzHn4zeMwrgguJA54GfeSMdiKuNgJlwUGQ0FBxA40LRjJPMcJzj40yOWCyz0FEGSG0oUT4SCl1pKjoT4a8pB9AOVGeWStyyNuFaMN4zfEfxQQRzbslez36SVrd4UX/Z2XGPJTkN1Lo9eFXCR95qaQN927WWgFV/XFUfsPxHQR8Qkp+dUxN3ZRlPhaWmHGxzS08tlSvPKuMUzK3ZO+MovJuDDefdDDbT5+9TiM/cKjpMFopNQCPI/wC1eKTj5pGkrT5i37LpJO9fd2UcX9LIGPPiB+7FIpe+jdpGSSdpUPKA0S1FeUT/AJMfOufP+GsLH/ObR8Xb9Ts4+/2mtat2T5WPZjcHU519oYaYHydXSYwGjH+R/nuT1/HgA9tg/nmrav36R2zUYFNmstxuKxn3nlJYR8PrH7wKrDarfRt9tQ4qJbnv1THcPCGbekhw+rn1s+hHpSqJuub8ZK3A00jHvIcdU8f8oQPnUmi7J2C1MBya4HEJAB8VQbbPqkYB+Oadw0FHBqxlz1VdxDj4P7okLr8mqpLLsneL1LKlIddWpWXFE51/eUdAfn5VauyewsC0oS7LSiQ8nUIA+jSe+uqj6/ACneRdG4lvWu3QQWG0EpUvDLfLQDIyc9MDXvS21PS3o6HZAaKVtpWFIBTnOpHCc4xoM518qdPkc4Kh4rjlbURkt7jNrcymu93l5pxcaM2GuBPEVukoLoB1S1kanpnHXTPOvDKI0eJ4yUOG1Tk8L6VklTKzpxKPPB5E50OvU0+TmFvxyhlxDTw1Q4psL4T3AONaSWuFJjRfY5TkZ+MlvhTwtlJPfiyojXJz60QFQ8dTEIQGix5jW567b+CGokxKRGdfYlQyOEhxshfDjGMg4PTXSoXvJ2sZtsFVltrnvAeG84FZwMfUB557npWdvduY0COq22dwcQHAp5BzwjH1U9z0z09ap6ZJclPFxw+gzypeOPmVacCwR8rhUVQ0Gw2v1IXl91bzpcWdT8q10UU5V5RRRRQQRRRRQQRRRRQQWyO84wvibVjuOhqx9h94j0NKIVy4n440Bz76B5H7Q8qrSgaHIormhw1TOtoYK2Ps5m3C6bZft99t4VHkpfjqUlSgk88EHhUDqAcDI0rLMaS3MelfQqcdcCSST7rQBwBpzySe2T5CuerJtBcbVID0aQ42r9pJ1x2PQjyNWZs5vNYeSG7qyM/9VrnjuU/yps+EjZUWu4bq6Vp9X77Ty5qydMedRdQVOuHiy7WtYhuuIdW0BlZOAk4BCsBJyfMjnT1a7xbLmnigzWXsj6qThQ9QdR91b2YqWpr8hC1Hx+HiR0yARkeZGAfQUkNN1XIXOpC4SNs63O4TSsrdvDbNvuEtI94yUkBSWzjIB4hoc9AeR8q1W+XepDjCBJifStKdHGwchIVgZwocxrypfdoT/s8t2C+82863koQU4WoJwMZBwSABkEch2rVGt6hNDDrZMdNvQxxA4ySSFAEdcD5124snjJoTFmNjYcwCf5rp5JM3cryYsWQUQFCQ/wCCAAoYOSM8z+zn408XITfYlqhKbS+kEgKQVZIB0Go1Jxz+6mc2OLb1WpuGyVFqRlTn2sBKjqR5419KkCgFIKSSMjGhx864Tqm1XJEHMfEBbfbr4KIvybi97UlyZNHhxBISA2GfeSffTjGSOxB788U5XSPHjwfaWbaJjTrZDiioqcSkgAEE5JGOeNeoFKLfbXYkp5K1+1Mvpwpx1RLoA5JydCO2MY+dLbYw5Ft7EZ1QWppARkciBoD9wFdunE9ZG0gxcuQ0vfy8E2oYcWzbpjIanhhngICwOLOPfSTpkEEa40J5VstguTi3mLipxtQe8VpbeOHw+iCRoSNQR1B0NZmXGxWPxVPyWIynDxrQDqo/wjXJ8hrUI2k3nNtZatTQRn+9cGVfBHT411rS7kl6ajq667Yo9DsSNtbqwLtc4NqimROkJZQOQJ1UewHMmqo263gPTQuHBC48fkUg++sfvHoPKoXeb9Puj5dkPuLWftqUSrHbyHkKaqcMhDdSrfhPDEFGRJL3nfALY+6484VuKyT8q10UUsrQiiiiggiiiiggiiiiggiiiiggiiiiggiiiigglTE+UytK0vKJTyJJ0qR2rb/aCBgJmOLQB9VzCx/m5UUVwtB3SE1LDOLSNB8wpFD3szEj+tQY7v8ADlJP4inRne3byPpbU+g/uug/yooohiaoiXhzDnnWO3kSFmRvPsT/AIalQpaXG1cSFBQyD1+B5V5f3twAPobU+s/vPJH5GiiiiFqJ/TWH2ALCfeU2S97MxeRGhMMjpkFZHzAqN3bb3aCeSFTXEIP2W/cH+XnRRRxG0ck/gweigN2RhRx6ZJdUpS3VZVqcHnSeiijqRAA2RRRRQXUUUUUEEUUUUEEUUUUEF//Z" alt="Safety Gurukul">
+    <span class="powered">Powered by Safety Gurukul</span>
+  </a>
+</div>
+
+<!-- Safety Popup -->
+<div id="sp-overlay">
+  <div id="sp-box">
+    <div class="sp-header">
+      <div class="sp-big-icon" id="sp-icon">🐍</div>
+      <div class="sp-header-text">
+        <div class="sp-type-label" id="sp-type-label">UNSAFE ACT</div>
+        <div class="sp-act-en" id="sp-act-en"></div>
+        <div class="sp-act-hi" id="sp-act-hi"></div>
+      </div>
+    </div>
+    <div class="sp-msg">
+      <div class="sp-msg-en" id="sp-msg-en"></div>
+      <div class="sp-msg-hi" id="sp-msg-hi"></div>
+    </div>
+    <div class="sp-tip">
+      <span class="sp-tip-icon">💡</span>
+      <div>
+        <div class="sp-tip-en" id="sp-tip-en"></div>
+        <div class="sp-tip-hi" id="sp-tip-hi"></div>
+      </div>
+    </div>
+    <div class="sp-footer">
+      <button id="sp-btn" onclick="closeSP()">OK – Got it / समझ गया ✓</button>
+      <div id="sp-progress"><div id="sp-prog-bar"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Win -->
+<div id="win-overlay">
+  <div id="win-box">
+    <div style="font-size:2.6rem">🏆</div>
+    <h2 id="win-title"></h2>
+    <div class="whi" id="win-hi"></div>
+    <div class="wen" id="win-en"></div>
+    <button class="btn btn-start" onclick="closeWin()">🔄 Play Again / फिर खेलें</button>
+  </div>
+</div>
+
+<script>
+const SNAKES={
+  97:{head:97,tail:35,
+    actEn:"Bypassing Machine Guards", actHi:"मशीन गार्ड हटाना",
+    msgEn:"Removing guards exposes rotating parts that crush or amputate in milliseconds. Never remove without LOTO.",
+    msgHi:"गार्ड हटाने से घूमते पुर्जे हाथ-पैर काट सकते हैं। बिना LOTO कभी न हटाएँ।",
+    tipEn:"Guards save lives — they don't slow production.",
+    tipHi:"गार्ड जान बचाते हैं, उत्पादन नहीं रोकते।"},
+  84:{head:84,tail:34,
+    actEn:"No Harness at Height", actHi:"बिना हार्नेस ऊँचाई पर काम",
+    msgEn:"Above 1.8 m a full-body harness is mandatory. A fall without one can be fatal.",
+    msgHi:"1.8 मी. ऊपर हार्नेस अनिवार्य है। बिना हार्नेस गिरना जानलेवा है।",
+    tipEn:"Inspect your harness before every use.",
+    tipHi:"हर उपयोग से पहले हार्नेस जाँचें।"},
+  71:{head:71,tail:19,
+    actEn:"Mobile Phone While Driving", actHi:"गाड़ी चलाते मोबाइल उपयोग",
+    msgEn:"Phone use while driving raises crash risk by 400%. One message can cost your life.",
+    msgHi:"फोन से दुर्घटना जोखिम 400% बढ़ता है। एक SMS जान ले सकता है।",
+    tipEn:"Enable 'Do Not Disturb While Driving' mode.",
+    tipHi:"'ड्राइविंग में परेशान न करें' मोड ऑन करें।"},
+  55:{head:55,tail:13,
+    actEn:"Ignoring LOTO", actHi:"LOTO प्रक्रिया अनदेखा करना",
+    msgEn:"Servicing live equipment causes electrocution. Always lock out, tag out, verify zero energy.",
+    msgHi:"चालू मशीन पर काम से करंट लगता है। ऊर्जा बंद, लॉक, फिर परखें।",
+    tipEn:"'I switched it off' is NOT enough — lock it.",
+    tipHi:"'बंद कर दिया' काफी नहीं — लॉक भी लगाएँ।"},
+  43:{head:43,tail:21,
+    actEn:"Confined Space Without Permit", actHi:"बिना परमिट सीमित स्थान में प्रवेश",
+    msgEn:"Toxic gases or low oxygen can kill within seconds. Always get a permit and test atmosphere.",
+    msgHi:"जहरीली गैस या कम ऑक्सीजन सेकंड में मार सकती है। परमिट लें, गैस जाँचें।",
+    tipEn:"Always post an attendant outside the space.",
+    tipHi:"बाहर हमेशा एक अटेंडेंट जरूर रखें।"},
+  31:{head:31,tail:7,
+    actEn:"Overloading Electrical Sockets", actHi:"सॉकेट पर अधिक लोड",
+    msgEn:"Overloaded sockets overheat wiring and cause fires. Always check load ratings.",
+    msgHi:"अधिक लोड से वायरिंग गर्म होती है, आग लग सकती है। रेटिंग जाँचें।",
+    tipEn:"Use only rated extension boards.",
+    tipHi:"रेटेड एक्सटेंशन बोर्ड ही उपयोग करें।"},
+  62:{head:62,tail:18,
+    actEn:"No PPE in Chemical Area", actHi:"केमिकल क्षेत्र में PPE न पहनना",
+    msgEn:"Without gloves, goggles and respirator, chemicals can permanently damage eyes, skin and lungs.",
+    msgHi:"दस्ताने, चश्मे, रेस्पिरेटर बिना रसायन आँख, त्वचा, फेफड़े नष्ट कर सकते हैं।",
+    tipEn:"Read the MSDS before handling any chemical.",
+    tipHi:"कोई भी रसायन उठाने से पहले MSDS पढ़ें।"},
+  78:{head:78,tail:26,
+    actEn:"Improper Manual Handling", actHi:"गलत तरीके से सामान उठाना",
+    msgEn:"Lifting with a bent back causes serious spinal injury. Bend knees, keep back straight.",
+    msgHi:"झुककर उठाने से रीढ़ को चोट लगती है। घुटने मोड़ें, पीठ सीधी रखें।",
+    tipEn:"Over 25 kg? Ask for help or use equipment.",
+    tipHi:"25 किलो से ज्यादा? मदद या मशीन लें।"},
+};
+
+const LADDERS={
+  4:{base:4,top:56,
+    actEn:"Completed Safety Induction", actHi:"सुरक्षा प्रशिक्षण पूर्ण किया",
+    msgEn:"Induction ensures you know hazards, emergency steps and safe work methods before starting.",
+    msgHi:"प्रशिक्षण से खतरे, आपातकाल और सुरक्षित तरीके काम शुरू होने से पहले पता चलते हैं।",
+    tipEn:"Trained workers have 4× fewer accidents.",
+    tipHi:"प्रशिक्षित कर्मचारी को 4 गुना कम दुर्घटना।"},
+  11:{base:11,top:49,
+    actEn:"Wearing Correct PPE", actHi:"सही PPE पहनना",
+    msgEn:"Helmet, gloves, safety shoes, goggles — PPE is your last line of defence against workplace hazards.",
+    msgHi:"हेलमेट, दस्ताने, शूज, चश्मे — PPE आपकी आखिरी सुरक्षा है।",
+    tipEn:"Inspect PPE before every shift.",
+    tipHi:"हर शिफ्ट से पहले PPE जाँचें।"},
+  17:{base:17,top:59,
+    actEn:"Reporting Near-Miss", actHi:"नियर-मिस रिपोर्ट करना",
+    msgEn:"Every near-miss is a warning before a real accident. Reporting it saves lives.",
+    msgHi:"हर नियर-मिस असली दुर्घटना की चेतावनी है। रिपोर्ट करने से जान बचती है।",
+    tipEn:"Reporting is courage — not weakness.",
+    tipHi:"रिपोर्ट करना साहस है, कमजोरी नहीं।"},
+  27:{base:27,top:75,
+    actEn:"Pre-Task Risk Assessment (JHA)", actHi:"कार्य से पहले जोखिम मूल्यांकन",
+    msgEn:"A 5-minute JHA before any task identifies risks and prevents accidents before they occur.",
+    msgHi:"5 मिनट का JHA जोखिम पहचानता है और दुर्घटना से पहले रोकता है।",
+    tipEn:"Think before you act — every single time.",
+    tipHi:"हर बार काम से पहले एक बार जरूर सोचें।"},
+  37:{base:37,top:81,
+    actEn:"Safe Driving Practices", actHi:"सुरक्षित ड्राइविंग अपनाना",
+    msgEn:"Seat belt, safe distance, speed limits, no fatigue — these habits save lives on every trip.",
+    msgHi:"सीट बेल्ट, दूरी, गति सीमा, थकान नहीं — ये आदतें हर यात्रा में जान बचाती हैं।",
+    tipEn:"Rest every 2 hours on long drives.",
+    tipHi:"लंबी यात्रा में हर 2 घंटे आराम करें।"},
+  50:{base:50,top:88,
+    actEn:"Safety Training Participation", actHi:"सुरक्षा प्रशिक्षण में भागीदारी",
+    msgEn:"Regular training keeps hazard awareness sharp. Active participation saves lives.",
+    msgHi:"नियमित प्रशिक्षण खतरों की जागरूकता बनाए रखता है। सक्रिय भाग लें।",
+    tipEn:"Your experience in Toolbox Talk can save others.",
+    tipHi:"Toolbox Talk में आपका अनुभव दूसरों की जान बचा सकता है।"},
+  6:{base:6,top:25,
+    actEn:"Good Housekeeping – 5S", actHi:"5S – साफ-सफाई और व्यवस्था",
+    msgEn:"A clean, organised workplace eliminates slip, trip and fire hazards immediately.",
+    msgHi:"साफ और व्यवस्थित कार्यस्थल फिसलन, ट्रिपिंग और आग के खतरे खत्म करता है।",
+    tipEn:"A place for everything, everything in its place.",
+    tipHi:"हर चीज अपनी जगह पर — यही 5S का सार है।"},
+};
+
+const TIPS=[
+  {en:"Always wear PPE — your last line of defence!",hi:"हमेशा PPE पहनें — यह आपकी आखिरी सुरक्षा है!"},
+  {en:"Report every hazard before it causes an accident.",hi:"हर खतरे की रिपोर्ट करें — दुर्घटना से पहले।"},
+  {en:"Think before you act — is this safe?",hi:"काम से पहले सोचें — क्या यह सुरक्षित है?"},
+  {en:"Never work on live equipment without LOTO.",hi:"बिना LOTO चालू उपकरण पर काम न करें।"},
+  {en:"Helmet on = head protected. Always wear it.",hi:"हेलमेट = सुरक्षित सिर। हमेशा पहनें।"},
+  {en:"No phone while driving — ever.",hi:"गाड़ी चलाते फोन नहीं — कभी नहीं।"},
+  {en:"Harness on before climbing. Always.",hi:"चढ़ने से पहले हार्नेस। हमेशा।"},
+  {en:"Clean workplace = safe workplace.",hi:"साफ कार्यस्थल = सुरक्षित कार्यस्थल।"},
+  {en:"Stay hydrated — fatigue causes accidents.",hi:"पानी पिएँ — थकान दुर्घटना की जड़ है।"},
+  {en:"Safe worker = productive worker.",hi:"सुरक्षित कर्मचारी = उत्पादक कर्मचारी।"},
+  {en:"Check fire extinguishers regularly.",hi:"अग्निशमन यंत्र की नियमित जाँच करें।"},
+  {en:"When in doubt — stop and ask your supervisor.",hi:"संदेह हो तो रुकें और पर्यवेक्षक से पूछें।"},
+  {en:"Your safety protects your family too.",hi:"आपकी सुरक्षा आपके परिवार की भी रक्षा है।"},
+  {en:"Attend every Toolbox Talk actively.",hi:"हर Toolbox Talk में सक्रिय भाग लें।"},
+  {en:"Bend knees when lifting heavy loads.",hi:"भारी सामान उठाते घुटने मोड़ें।"},
+];
+
+const DICE=["⚀","⚁","⚂","⚃","⚄","⚅"];
+const CLR=["#e53935","#1e88e5","#43a047","#fb8c00"];
+const DARK=["#b71c1c","#0d47a1","#1b5e20","#e65100"];
+let players=[],cur=0,active=false,autoMode=false,autoTmr=null,anim=false,BS=0,CS=0;
+
+window.onload=()=>{
+  resize();buildNameInputs(2);initPlayers(2);
+  drawBoard();updateUI();
+  setMsg("🙏 Welcome – Safety Gurukul","Default: 2 Players ready! Press ⚙ Setup to change, then Start.","#ffeb3b");
+};
+window.addEventListener("resize",()=>{resize();drawBoard();drawTokens();});
+document.getElementById("numSel").addEventListener("change",function(){buildNameInputs(+this.value);});
+
+function resize(){
+  const w=document.getElementById("board-wrap").offsetWidth;
+  ["boardCanvas","animCanvas"].forEach(id=>{const c=document.getElementById(id);c.width=c.height=w;});
+  BS=w;CS=w/10;
+}
+function buildNameInputs(n){
+  const c=document.getElementById("name-inputs");c.innerHTML="";
+  for(let i=0;i<n;i++){
+    const d=document.createElement("div");d.className="name-row";
+    d.innerHTML='<span style="width:10px;height:10px;border-radius:50%;background:'+CLR[i]+';display:inline-block;flex-shrink:0"></span><input type="text" value="Player '+(i+1)+'" id="pn'+i+'">';
+    c.appendChild(d);
+  }
+}
+function initPlayers(n){
+  players=[];
+  for(let i=0;i<n;i++){
+    const el=document.getElementById("pn"+i);
+    players.push({name:(el&&el.value.trim())||"P"+(i+1),pos:0,clr:CLR[i],dark:DARK[i]});
+  }
+}
+function toggleSetup(){
+  const p=document.getElementById("setup-panel");
+  p.style.display=(p.style.display==="none"||!p.style.display)?"block":"none";
+}
+function startGame(){
+  const n=+document.getElementById("numSel").value;
+  buildNameInputs(n);initPlayers(n);
+  cur=0;active=true;anim=false;
+  document.getElementById("setup-panel").style.display="none";
+  document.getElementById("rollBtn").disabled=false;
+  drawBoard();drawTokens();updateUI();
+  setMsg("🎯 "+players[0].name+"'s Turn / बारी","Roll the dice! / पासा फेंकें!",players[0].clr);
+}
+
+function cellXY(n){
+  if(n<1||n>100)return null;
+  const idx=n-1,row=Math.floor(idx/10);
+  let col=idx%10;if(row%2!==0)col=9-col;
+  return{x:col*CS,y:(9-row)*CS,cx:col*CS+CS/2,cy:(9-row)*CS+CS/2};
+}
+
+function drawBoard(){
+  const cv=document.getElementById("boardCanvas"),ctx=cv.getContext("2d"),sz=BS,cs=CS;
+  const bg=ctx.createLinearGradient(0,0,sz,sz);
+  bg.addColorStop(0,"#fffde7");bg.addColorStop(1,"#e8f5e9");
+  ctx.fillStyle=bg;
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(0,0,sz,sz,10);else ctx.rect(0,0,sz,sz);
+  ctx.fill();
+  for(let n=1;n<=100;n++){
+    const p=cellXY(n);
+    const isSH=!!SNAKES[n],isLB=!!LADDERS[n];
+    if(isSH)ctx.fillStyle="#ffcdd2";
+    else if(isLB)ctx.fillStyle="#c8e6c9";
+    else{const r=Math.floor((n-1)/10),co=(n-1)%10;ctx.fillStyle=(r+co)%2===0?"#fffde7":"#e3f2fd";}
+    ctx.fillRect(p.x+.5,p.y+.5,cs-1,cs-1);
+    ctx.strokeStyle="rgba(0,0,0,.11)";ctx.lineWidth=.55;ctx.strokeRect(p.x+.5,p.y+.5,cs-1,cs-1);
+    ctx.font="bold "+Math.round(cs*.155)+"px Nunito,sans-serif";
+    ctx.fillStyle=isSH?"#b71c1c":isLB?"#1b5e20":"#666";
+    ctx.textAlign="center";ctx.textBaseline="top";
+    ctx.fillText(n,p.cx,p.y+cs*.03);
+  }
+  Object.values(SNAKES).forEach(s=>drawSnake(ctx,s.head,s.tail));
+  Object.values(LADDERS).forEach(l=>drawLadder(ctx,l.base,l.top));
+}
+
+function drawSnake(ctx,head,tail){
+  const ph=cellXY(head),pt=cellXY(tail),cs=CS;ctx.save();
+  const dx=pt.cx-ph.cx,dy=pt.cy-ph.cy,len=Math.sqrt(dx*dx+dy*dy);
+  const nx=-dy/len,ny=dx/len,amp=cs*.37,segs=22;
+  const g=ctx.createLinearGradient(ph.cx,ph.cy,pt.cx,pt.cy);
+  g.addColorStop(0,"#e53935");g.addColorStop(.5,"#ad1457");g.addColorStop(1,"#6a0000");
+  ctx.beginPath();ctx.moveTo(ph.cx,ph.cy);
+  for(let i=1;i<=segs;i++){
+    const t=i/segs,bx=ph.cx+dx*t,by=ph.cy+dy*t,w=Math.sin(t*Math.PI*3)*amp*(1-t*.4);
+    ctx.lineTo(bx+nx*w,by+ny*w);
+  }
+  ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=5;
+  ctx.lineWidth=cs*.10;ctx.strokeStyle=g;ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.beginPath();ctx.arc(ph.cx,ph.cy,cs*.122,0,Math.PI*2);
+  ctx.fillStyle="#c62828";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1.2;ctx.stroke();
+  const ang=Math.atan2(pt.cy-ph.cy,pt.cx-ph.cx)+Math.PI;
+  const tx=ph.cx+Math.cos(ang)*cs*.15,ty=ph.cy+Math.sin(ang)*cs*.15;
+  for(const s of[.38,-.38]){
+    ctx.beginPath();ctx.moveTo(tx,ty);
+    ctx.lineTo(tx+Math.cos(ang+s)*cs*.07,ty+Math.sin(ang+s)*cs*.07);
+    ctx.strokeStyle="#ff1744";ctx.lineWidth=1.3;ctx.stroke();
+  }
+  const ea=ang+Math.PI;
+  for(const s of[.4,-.4]){
+    const ex=ph.cx+Math.cos(ea+s)*cs*.09,ey=ph.cy+Math.sin(ea+s)*cs*.09;
+    ctx.beginPath();ctx.arc(ex,ey,cs*.025,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
+    ctx.beginPath();ctx.arc(ex+cs*.01,ey+cs*.01,cs*.011,0,Math.PI*2);ctx.fillStyle="#111";ctx.fill();
+  }
+  ctx.font=Math.round(cs*.17)+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillStyle="rgba(120,0,0,.85)";ctx.fillText("☠",ph.cx,ph.cy-cs*.22);ctx.restore();
+}
+
+function drawLadder(ctx,base,top){
+  const pb=cellXY(base),pt=cellXY(top),cs=CS;ctx.save();
+  const dx=pt.cx-pb.cx,dy=pt.cy-pb.cy,len=Math.sqrt(dx*dx+dy*dy);
+  const ux=dx/len,uy=dy/len,px_=-uy,py_=ux,half=cs*.058;
+  const g=ctx.createLinearGradient(pb.cx,pb.cy,pt.cx,pt.cy);
+  g.addColorStop(0,"#1b5e20");g.addColorStop(1,"#66bb6a");
+  ctx.shadowColor="rgba(0,0,0,.22)";ctx.shadowBlur=3;
+  for(const s of[1,-1]){
+    ctx.beginPath();
+    ctx.moveTo(pb.cx+px_*half*s,pb.cy+py_*half*s);
+    ctx.lineTo(pt.cx+px_*half*s,pt.cy+py_*half*s);
+    ctx.lineWidth=cs*.046;ctx.strokeStyle=g;ctx.lineCap="round";ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+  const rungs=Math.max(3,Math.round(len/(cs*.5)));
+  for(let i=1;i<=rungs;i++){
+    const t=i/(rungs+1),rx=pb.cx+dx*t,ry=pb.cy+dy*t;
+    ctx.beginPath();ctx.moveTo(rx-px_*half,ry-py_*half);ctx.lineTo(rx+px_*half,ry+py_*half);
+    ctx.lineWidth=cs*.036;ctx.strokeStyle="#81c784";ctx.lineCap="round";ctx.stroke();
+  }
+  ctx.font=Math.round(cs*.17)+"px serif";ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText("🛡",pb.cx,pb.cy+cs*.23);ctx.restore();
+}
+
+function drawTokens(){
+  const cv=document.getElementById("animCanvas"),ctx=cv.getContext("2d");
+  ctx.clearRect(0,0,BS,BS);const cs=CS;
+  const OFF=[{x:-.18,y:-.18},{x:.18,y:-.18},{x:-.18,y:.18},{x:.18,y:.18}];
+  players.forEach((p,i)=>{
+    if(p.pos<=0)return;
+    const cell=cellXY(Math.min(100,Math.max(1,p.pos)));
+    const o=OFF[i]||{x:0,y:0},cx=cell.cx+o.x*cs,cy=cell.cy+o.y*cs,r=cs*.148;
+    ctx.beginPath();ctx.arc(cx+1,cy+2,r,0,Math.PI*2);ctx.fillStyle="rgba(0,0,0,.3)";ctx.fill();
+    const grd=ctx.createRadialGradient(cx-r*.3,cy-r*.3,r*.1,cx,cy,r);
+    grd.addColorStop(0,"#fff");grd.addColorStop(.5,p.clr);grd.addColorStop(1,p.dark);
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=grd;ctx.fill();
+    ctx.strokeStyle="#fff";ctx.lineWidth=1.2;ctx.stroke();
+    ctx.fillStyle="#fff";ctx.font="bold "+Math.round(cs*.118)+"px Nunito,sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(p.name[0].toUpperCase(),cx,cy);
+  });
+}
+
+function rollDice(){if(!active||anim)return;const v=Math.floor(Math.random()*6)+1;shakeDice(v,()=>movePlayer(v));}
+function shakeDice(v,cb){
+  const el=document.getElementById("dice-el");let i=0;
+  const iv=setInterval(()=>{
+    el.textContent=DICE[Math.floor(Math.random()*6)];el.classList.add("spin");i++;
+    if(i>=9){clearInterval(iv);el.textContent=DICE[v-1];el.classList.remove("spin");cb();}
+  },55);
+}
+
+async function movePlayer(val){
+  anim=true;document.getElementById("rollBtn").disabled=true;
+  const p=players[cur],from=p.pos,to=from+val;
+  setMsg("🎲 "+p.name+" rolled "+val,"Moving "+from+" → "+to,p.clr);
+  if(to>100){
+    setMsg("🎲 "+p.name+" rolled "+val,"Needs exact roll for 100! Stay at "+from+" / सटीक संख्या चाहिए।",p.clr);
+    anim=false;document.getElementById("rollBtn").disabled=false;nextTurn();return;
+  }
+  await stepMove(p,from,to);
+  if(SNAKES[to]){
+    const sn=SNAKES[to];
+    await showSP("snake",sn,to,sn.tail);
+    setMsg("🐍 Snake! "+to+"→"+sn.tail+" | "+sn.actEn,"Unsafe Act / असुरक्षित कार्य: "+sn.actHi,"#ef5350");
+    await stepMove(p,to,sn.tail);p.pos=sn.tail;
+  }else if(LADDERS[to]){
+    const ld=LADDERS[to];
+    await showSP("ladder",ld,to,ld.top);
+    setMsg("🪜 Ladder! "+to+"→"+ld.top+" | "+ld.actEn,"Safe Behaviour / सुरक्षित व्यवहार: "+ld.actHi,"#66bb6a");
+    await stepMove(p,to,ld.top);p.pos=ld.top;
+  }else{
+    p.pos=to;
+    const t=TIPS[Math.floor(Math.random()*TIPS.length)];
+    setMsg("✅ "+p.name+" on "+to,t.en+" | "+t.hi,p.clr);
+  }
+  drawTokens();updateUI();
+  if(p.pos===100){showWin(p);return;}
+  anim=false;document.getElementById("rollBtn").disabled=false;nextTurn();
+}
+
+function stepMove(player,from,to){
+  return new Promise(resolve=>{
+    if(from===to||from<0){player.pos=Math.max(0,to);drawTokens();resolve();return;}
+    if(from===0){player.pos=to;drawTokens();resolve();return;}
+    const step=from<to?1:-1;let c=from;
+    const iv=setInterval(()=>{c+=step;player.pos=c;drawTokens();if(c===to){clearInterval(iv);resolve();}},72);
+  });
+}
+
+function showSP(type,data,from,to){
+  return new Promise(resolve=>{
+    document.getElementById("sp-box").className=type;
+    document.getElementById("sp-icon").textContent=type==="snake"?"🐍":"🪜";
+    const lbl=document.getElementById("sp-type-label");
+    if(type==="snake"){
+      lbl.textContent="⚠ UNSAFE ACT — असुरक्षित कार्य  |  "+from+" → "+to;
+      lbl.style.background="rgba(0,0,0,.4)";
+    }else{
+      lbl.textContent="✅ SAFE BEHAVIOUR — सुरक्षित व्यवहार  |  "+from+" → "+to;
+      lbl.style.background="rgba(0,0,0,.35)";
+    }
+    document.getElementById("sp-act-en").textContent=data.actEn;
+    document.getElementById("sp-act-hi").textContent=data.actHi;
+    document.getElementById("sp-msg-en").textContent=data.msgEn;
+    document.getElementById("sp-msg-hi").textContent=data.msgHi;
+    document.getElementById("sp-tip-en").textContent=data.tipEn;
+    document.getElementById("sp-tip-hi").textContent=data.tipHi;
+    document.getElementById("sp-overlay").classList.add("show");
+    window._spResolve=resolve;
+    if(autoMode){
+      const d=Math.max(3500,+document.getElementById("speedSel").value*2.2);
+      const bar=document.getElementById("sp-prog-bar");
+      bar.style.cssText="width:100%;transition:none";
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        bar.style.cssText="width:0%;transition:width "+d+"ms linear";
+      }));
+      window._spAuto=setTimeout(()=>closeSP(),d);
+    }else{
+      document.getElementById("sp-prog-bar").style.cssText="width:0;transition:none";
+    }
+  });
+}
+function closeSP(){
+  if(window._spAuto){clearTimeout(window._spAuto);window._spAuto=null;}
+  document.getElementById("sp-overlay").classList.remove("show");
+  if(window._spResolve){window._spResolve();window._spResolve=null;}
+}
+function nextTurn(){
+  cur=(cur+1)%players.length;updateUI();
+  setMsg("🎯 "+players[cur].name+"'s Turn / बारी","Roll the dice! / पासा फेंकें!",players[cur].clr);
+  if(autoMode)schedAuto();
+}
+function schedAuto(){
+  if(autoTmr)clearTimeout(autoTmr);
+  autoTmr=setTimeout(()=>{if(autoMode&&active&&!anim)rollDice();},+document.getElementById("speedSel").value);
+}
+function toggleAuto(){
+  autoMode=!autoMode;
+  const btn=document.getElementById("autoBtn");
+  btn.classList.toggle("on",autoMode);btn.textContent=autoMode?"⏹ Stop":"🤖 Auto";
+  if(autoMode&&active&&!anim)schedAuto();
+  else if(!autoMode&&autoTmr){clearTimeout(autoTmr);autoTmr=null;}
+}
+function showWin(p){
+  active=false;autoMode=false;if(autoTmr)clearTimeout(autoTmr);
+  document.getElementById("autoBtn").classList.remove("on");document.getElementById("autoBtn").textContent="🤖 Auto";
+  document.getElementById("win-title").textContent="🏆 "+p.name+" Wins!";
+  document.getElementById("win-hi").textContent="आपने सर्वश्रेष्ठ सुरक्षा व्यवहार अपनाया!";
+  document.getElementById("win-en").textContent="You followed the best safety practices!";
+  document.getElementById("win-overlay").classList.add("show");
+}
+function closeWin(){
+  document.getElementById("win-overlay").classList.remove("show");
+  players.forEach(p=>p.pos=0);cur=0;active=false;anim=false;
+  document.getElementById("rollBtn").disabled=false;
+  drawTokens();updateUI();toggleSetup();
+  setMsg("Game Over / खेल समाप्त","Press Setup for a new game. / नया खेल के लिए Setup दबाएँ।","#ffeb3b");
+}
+function updateUI(){
+  const row=document.getElementById("player-row");row.innerHTML="";
+  players.forEach((p,i)=>{
+    const d=document.createElement("div");d.className="pchip"+(i===cur&&active?" active":"");
+    d.innerHTML='<span class="pdot" style="background:'+p.clr+'">'+p.name[0].toUpperCase()+'</span><span>'+p.name+' ('+p.pos+')</span>';
+    row.appendChild(d);
+  });
+  const sc=document.getElementById("scores");sc.innerHTML="";
+  players.forEach(p=>{
+    const d=document.createElement("div");d.className="scard";
+    d.innerHTML='<div class="scard-name" style="color:'+p.clr+'">'+p.name+'</div><div class="scard-pos">'+p.pos+'<small style="color:#aaa;font-size:.5rem">/100</small></div>';
+    sc.appendChild(d);
+  });
+}
+function setMsg(title,body,color){
+  document.getElementById("msg-title").style.color=color||"#ffeb3b";
+  document.getElementById("msg-title").textContent=title;
+  document.getElementById("msg-body").textContent=body;
+}
+</script>
+</body>
+</html>
